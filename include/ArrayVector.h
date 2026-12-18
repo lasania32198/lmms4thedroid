@@ -356,15 +356,18 @@ public:
 	// Hand-rolled std::lexicographical_compare_three_way: libc++ (NDK r26 and
 	// older) does not provide it.
 	friend constexpr auto operator<=>(const ArrayVector& l, const ArrayVector& r)
-		-> std::compare_three_way_result_t<T>
 	{
+		// Body-only use of T's <=> keeps this lazy: element types without
+		// <=> (e.g. AudioBuffer::ChannelGroup) must still be storable.
+		using Result = std::common_comparison_category_t<
+			decltype(std::declval<const T&>() <=> std::declval<const T&>()), std::strong_ordering>;
 		auto a = l.begin();
 		auto b = r.begin();
 		for (; a != l.end() && b != r.end(); ++a, ++b)
 		{
-			if (const auto c = *a <=> *b; c != 0) { return c; }
+			if (const Result c = *a <=> *b; c != 0) { return c; }
 		}
-		return l.size() <=> r.size();
+		return Result(l.size() <=> r.size());
 	}
 
 	friend bool operator==(const ArrayVector& l, const ArrayVector& r)
