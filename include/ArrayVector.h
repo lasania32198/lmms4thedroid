@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <compare>
 #include <cstddef>
 #include <iterator>
 #include <memory>
@@ -352,9 +353,18 @@ public:
 		std::swap(a.m_size, b.m_size);
 	}
 
+	// Hand-rolled std::lexicographical_compare_three_way: libc++ (NDK r26 and
+	// older) does not provide it.
 	friend constexpr auto operator<=>(const ArrayVector& l, const ArrayVector& r)
+		-> std::compare_three_way_result_t<T>
 	{
-		return std::lexicographical_compare_three_way(l.begin(), l.end(), r.begin(), r.end());
+		auto a = l.begin();
+		auto b = r.begin();
+		for (; a != l.end() && b != r.end(); ++a, ++b)
+		{
+			if (const auto c = *a <=> *b; c != 0) { return c; }
+		}
+		return l.size() <=> r.size();
 	}
 
 	friend bool operator==(const ArrayVector& l, const ArrayVector& r)
