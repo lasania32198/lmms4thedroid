@@ -35,7 +35,9 @@
 #	include <unistd.h>
 #endif
 
-#if _POSIX_SHARED_MEMORY_OBJECTS > 0 || defined(LMMS_BUILD_APPLE)
+#if defined(LMMS_BUILD_ANDROID)
+#	include <sys/mman.h>
+#elif _POSIX_SHARED_MEMORY_OBJECTS > 0 || defined(LMMS_BUILD_APPLE)
 #	include <sys/mman.h>
 #	include <sys/stat.h>
 #	include <fcntl.h>
@@ -59,7 +61,57 @@ struct Header
 
 } // namespace
 
-#if _POSIX_SHARED_MEMORY_OBJECTS > 0 || defined(LMMS_BUILD_APPLE)
+#if defined(LMMS_BUILD_ANDROID)
+
+// Android (bionic) has no shm_open(). LMMS only needs shared memory to talk to out-of-process
+// plugin hosts, which do not exist on Android, so memory is simply mapped anonymously and
+// cannot be attached to by key.
+class SharedMemoryImpl
+{
+public:
+	SharedMemoryImpl(const std::string&, bool, bool)
+	{
+		throw std::system_error{ENOSYS, std::generic_category(), "SharedMemoryImpl: attaching by key is not supported on Android"};
+	}
+
+	SharedMemoryImpl(const std::string&, std::size_t size, bool readOnly, bool isArray)
+		: m_size{size}
+	{
+		if (isArray)
+		{
+			m_size += sizeof(Header);
+			m_arraySize = size;
+		}
+
+		m_mapping = mmap(nullptr, m_size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+		if (m_mapping == MAP_FAILED)
+		{
+			throw std::system_error{errno, std::generic_category(), "SharedMemoryImpl: mmap() failed"};
+		}
+		(void) readOnly;
+
+		if (isArray) { new (m_mapping) Header{size}; }
+	}
+
+	SharedMemoryImpl(const SharedMemoryImpl&) = delete;
+	SharedMemoryImpl& operator=(const SharedMemoryImpl&) = delete;
+
+	~SharedMemoryImpl() { munmap(m_mapping, m_size); }
+
+	auto get() const noexcept -> void*
+	{
+		return m_arraySize > 0 ? static_cast<char*>(m_mapping) + sizeof(Header) : m_mapping;
+	}
+
+	auto arraySize() const noexcept -> std::size_t { return m_arraySize; }
+
+private:
+	std::size_t m_size = 0;
+	std::size_t m_arraySize = 0;
+	void* m_mapping = nullptr;
+};
+
+#elif _POSIX_SHARED_MEMORY_OBJECTS > 0 || defined(LMMS_BUILD_APPLE)
 
 namespace {
 

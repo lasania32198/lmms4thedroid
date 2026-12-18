@@ -219,6 +219,25 @@ ELSE()
 	SET(STATUS_WINMM "<not supported on this platform>")
 ENDIF()
 
+if(LMMS_BUILD_ANDROID)
+	# Android uses Qt 6 widgets, AAudio for sound and a reduced set of plugins.
+	# Everything that needs desktop-only infrastructure is switched off.
+	set(WANT_QT6 ON)
+	foreach(_opt ALSA CALF CAPS CARLA CMT JACK LV2 SUIL MP3LAME OGGVORBIS PULSEAUDIO
+			PORTAUDIO SNDIO SDL SF2 GIG SID STK SWH TAP VST VST_32 VST_64 WINMM)
+		set(WANT_${_opt} OFF)
+		set(STATUS_${_opt} "<not supported on Android>")
+	endforeach()
+	set(STATUS_LV2 "<not supported on Android>")
+	set(STATUS_ZYN "<not supported on Android>")
+	set(STATUS_FLUIDSYNTH "<not supported on Android>")
+	set(STATUS_APPLEMIDI "<not supported on this platform>")
+	set(LMMS_HAVE_AAUDIO TRUE)
+	set(STATUS_AAUDIO "OK")
+else()
+	set(STATUS_AAUDIO "<not supported on this platform>")
+endif()
+
 IF(LMMS_BUILD_OPENBSD)
 	# LMMS finds SDL and compiles fine with it enabled, but it doesn't
 	# appear as an option when choosing an audio backend in settings for
@@ -301,7 +320,9 @@ IF(LMMS_BUILD_LINUX AND WANT_VST AND NOT WANT_QT6)
 ENDIF()
 
 # Resolve qmake to full path for use in packaging scripts
+if(NOT LMMS_BUILD_ANDROID)
 get_target_property(QT_QMAKE_EXECUTABLE Qt${QT_VERSION_MAJOR}::qmake IMPORTED_LOCATION)
+endif()
 
 # Find the location of Qt translation files
 execute_process(COMMAND ${QT_QMAKE_EXECUTABLE} -query QT_INSTALL_TRANSLATIONS
@@ -822,14 +843,21 @@ include(ErrorFlags)
 include(CompileCache)
 
 # make sub-directories
-ADD_SUBDIRECTORY(cmake)
-ADD_SUBDIRECTORY(src)
-ADD_SUBDIRECTORY(plugins)
-ADD_SUBDIRECTORY(tests)
-ADD_SUBDIRECTORY(data)
+if(LMMS_BUILD_ANDROID)
+	ADD_SUBDIRECTORY(src)
+	ADD_SUBDIRECTORY(plugins)
+	# Builds the APK. Must come last so every plugin target already exists.
+	ADD_SUBDIRECTORY(android)
+else()
+	ADD_SUBDIRECTORY(cmake)
+	ADD_SUBDIRECTORY(src)
+	ADD_SUBDIRECTORY(plugins)
+	ADD_SUBDIRECTORY(tests)
+	ADD_SUBDIRECTORY(data)
 
-# install tasks
-ADD_SUBDIRECTORY(cmake/install)
+	# install tasks
+	ADD_SUBDIRECTORY(cmake/install)
+endif()
 
 # install headers
 
@@ -889,6 +917,7 @@ MESSAGE(
 "* PortAudio                   : ${STATUS_PORTAUDIO}\n"
 "* PulseAudio                  : ${STATUS_PULSEAUDIO}\n"
 "* SDL                         : ${STATUS_SDL}\n"
+"* AAudio (Android)            : ${STATUS_AAUDIO}\n"
 )
 
 MESSAGE(

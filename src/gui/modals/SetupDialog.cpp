@@ -41,6 +41,10 @@
 #include "ProjectJournal.h"
 #include "SetupDialog.h"
 #include "TabBar.h"
+#ifdef LMMS_BUILD_ANDROID
+#include <QMessageBox>
+#include "MobileSettings.h"
+#endif
 #include "TabButton.h"
 #include "TimeLineWidget.h"
 
@@ -53,6 +57,7 @@
 #include "AudioPortAudio.h"
 #include "AudioPulseAudio.h"
 #include "AudioSdl.h"
+#include "AudioAAudio.h"
 #include "AudioSndio.h"
 
 // Platform-specific midi-interface classes.
@@ -524,6 +529,11 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 			new AudioPortAudioSetupWidget(as_w);
 #endif
 
+#ifdef LMMS_HAVE_AAUDIO
+	m_audioIfaceSetupWidgets[AudioAAudio::name()] =
+			new AudioAAudio::setupWidget(as_w);
+#endif
+
 #ifdef LMMS_HAVE_SDL
 	m_audioIfaceSetupWidgets[AudioSdl::name()] =
 			new AudioSdl::setupWidget(as_w);
@@ -875,6 +885,20 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 	settingsLayout->addWidget(midi_w);
 	settingsLayout->addWidget(paths_w);
 
+#ifdef LMMS_BUILD_ANDROID
+	// Android: input modes and interface size
+	auto android_w = new QWidget(settings_w);
+	auto android_layout = new QVBoxLayout(android_w);
+	android_layout->setContentsMargins(0, 0, 0, 0);
+	m_androidSettings = new mobile::AndroidSettingsWidget(android_w);
+	auto androidScroll = new QScrollArea(android_w);
+	androidScroll->setFrameShape(QFrame::NoFrame);
+	androidScroll->setWidgetResizable(true);
+	androidScroll->setWidget(m_androidSettings);
+	android_layout->addWidget(androidScroll, 1);
+	settingsLayout->addWidget(android_w);
+#endif
+
 	// Major tabs ordering.
 	m_tabBar->addTab(general_w,
 			tr("General"), 0, false, true, false)->setIcon(
@@ -888,9 +912,18 @@ SetupDialog::SetupDialog(ConfigTab tab_to_open) :
 	m_tabBar->addTab(midi_w,
 			tr("MIDI"), 3, false, true, false)->setIcon(
 					embed::getIconPixmap("setup_midi"));
+#ifdef LMMS_BUILD_ANDROID
+	m_tabBar->addTab(paths_w,
+			tr("Paths"), 4, false, true, false)->setIcon(
+					embed::getIconPixmap("setup_directories"));
+	m_tabBar->addTab(android_w,
+			tr("Android"), 5, true, true, false)->setIcon(
+					embed::getIconPixmap("setup_general"));
+#else
 	m_tabBar->addTab(paths_w,
 			tr("Paths"), 4, true, true, false)->setIcon(
 					embed::getIconPixmap("setup_directories"));
+#endif
 
 	m_tabBar->setActiveTab(static_cast<int>(tab_to_open));
 
@@ -960,6 +993,14 @@ void SetupDialog::accept()
 	where non-embedded VST windows would steal focus and prevent LMMS
 	from taking mouse input, rendering the application unusable. */
 	QDialog::accept();
+
+#ifdef LMMS_BUILD_ANDROID
+	if (m_androidSettings && m_androidSettings->apply())
+	{
+		QMessageBox::information(nullptr, tr("Restart required"),
+			tr("The interface size changes the next time LMMS is started."));
+	}
+#endif
 
 	ConfigManager::inst()->setValue("tooltips", "disabled",
 					QString::number(!m_tooltips));

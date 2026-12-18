@@ -111,6 +111,16 @@ GENERATE_EXPORT_HEADER(lmmsobjs
 	BASE_NAME lmms
 )
 
+if(LMMS_BUILD_ANDROID)
+	# On Android the app itself is a shared library loaded by the Qt activity
+	# (see android/CMakeLists.txt). Plugins cannot link against it, so the whole
+	# LMMS core is built as a separate shared library that both the app and the
+	# plugins depend on.
+	add_library(lmmscore SHARED)
+	target_include_directories(lmmscore PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
+	target_static_libraries(lmmscore PUBLIC lmmsobjs)
+	target_link_libraries(lmmscore PUBLIC aaudio log android)
+else()
 ADD_EXECUTABLE(lmms
 	core/main.cpp
 	"${WINRC}"
@@ -119,6 +129,7 @@ TARGET_INCLUDE_DIRECTORIES(lmms
 	PUBLIC ${CMAKE_CURRENT_BINARY_DIR}
 )
 target_static_libraries(lmms PUBLIC lmmsobjs)
+endif()
 
 # Enable updated C++ language standards
 IF(MSVC)
@@ -135,9 +146,7 @@ target_static_definitions(lmmsobjs LMMS_STATIC_DEFINE)
 
 # Set Visual Studio startup project to lmms
 # https://stackoverflow.com/a/37994396/8166701
-IF(NOT CMAKE_VERSION VERSION_LESS 3.6)
-	SET_PROPERTY(DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT lmms)
-ENDIF()
+
 
 SET_DIRECTORY_PROPERTIES(PROPERTIES ADDITIONAL_MAKE_CLEAN_FILES "${LMMS_RCC_OUT} lmmsconfig.h")
 
@@ -194,14 +203,16 @@ target_link_libraries(lmmsobjs
 )
 target_static_libraries(lmmsobjs ringbuffer)
 
+if(NOT LMMS_BUILD_ANDROID)
 set_target_properties(lmms PROPERTIES
 	ENABLE_EXPORTS ON
 	WIN32_EXECUTABLE $<NOT:$<CONFIG:DEBUG>>
 )
+endif()
 
 set_target_properties(lmmsobjs PROPERTIES AUTOUIC_SEARCH_PATHS "gui/modals")
 
-IF(NOT WIN32 AND NOT LMMS_BUILD_APPLE)
+IF(NOT WIN32 AND NOT LMMS_BUILD_APPLE AND NOT LMMS_BUILD_ANDROID)
 	if(CMAKE_INSTALL_MANDIR)
 		SET(INSTALL_MANDIR ${CMAKE_INSTALL_MANDIR})
 	ELSE(CMAKE_INSTALL_MANDIR)
@@ -212,4 +223,6 @@ IF(NOT WIN32 AND NOT LMMS_BUILD_APPLE)
 			PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
 ENDIF()
 
+if(NOT LMMS_BUILD_ANDROID)
 INSTALL(TARGETS lmms RUNTIME DESTINATION "${BIN_DIR}")
+endif()

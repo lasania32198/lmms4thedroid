@@ -71,6 +71,10 @@
 #include "RenderManager.h"
 #include "Song.h"
 
+#ifdef LMMS_BUILD_ANDROID
+#include "MobileInputManager.h"
+#endif
+
 #ifdef LMMS_DEBUG_FPE
 #include <fenv.h> // For feenableexcept
 #include <execinfo.h> // For backtrace and backtrace_symbols_fd
@@ -363,6 +367,11 @@ int main( int argc, char * * argv )
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
 	// High-DPI scaling is always enabled in Qt >= 6.0
 	QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+#endif
+
+#ifdef LMMS_BUILD_ANDROID
+	// Touch input is translated to mouse events by lmms::gui::mobile::InputManager
+	QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, false);
 #endif
 
 	QCoreApplication * app = coreOnly ?
@@ -762,6 +771,10 @@ int main( int argc, char * * argv )
 		using namespace lmms::gui;
 
 		new GuiApplication();
+
+#ifdef LMMS_BUILD_ANDROID
+		new gui::mobile::InputManager(app);
+#endif
 
 		// re-intialize RNG - shared libraries might have srand() or
 		// srandom() calls in their init procedure

@@ -707,6 +707,15 @@ void ConfigManager::initPortableWorkingDir()
 
 void ConfigManager::initInstalledWorkingDir()
 {
+#ifdef LMMS_BUILD_ANDROID
+	// LmmsActivity provides an app-private folder that needs no storage permission
+	const QString androidWorkDir = qEnvironmentVariable("LMMS_ANDROID_WORKDIR");
+	m_workingDir = androidWorkDir.isEmpty()
+		? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/lmms/"
+		: androidWorkDir;
+	m_lmmsRcFile = QDir::home().absolutePath() + "/.lmmsrc.xml";
+	return;
+#endif
 	m_workingDir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/lmms/";
 	m_lmmsRcFile = QDir::home().absolutePath() +"/.lmmsrc.xml";
 	// Detect < 1.2.0 working directory as a courtesy

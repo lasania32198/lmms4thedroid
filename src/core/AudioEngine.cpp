@@ -44,6 +44,7 @@
 #include "AudioPortAudio.h"
 #include "AudioPulseAudio.h"
 #include "AudioSdl.h"
+#include "AudioAAudio.h"
 #include "AudioDummy.h"
 
 // platform-specific midi-interface-classes
@@ -578,6 +579,13 @@ void AudioEngine::doneChangeInModel()
 
 bool AudioEngine::isAudioDevNameValid(QString name)
 {
+#ifdef LMMS_HAVE_AAUDIO
+	if (name == AudioAAudio::name())
+	{
+		return true;
+	}
+#endif
+
 #ifdef LMMS_HAVE_SDL
 	if (name == AudioSdl::name())
 	{
@@ -688,6 +696,19 @@ AudioDevice * AudioEngine::tryAudioDevices()
 	}
 
 	m_audioDevStartFailed = false;
+
+#ifdef LMMS_HAVE_AAUDIO
+	if (dev_name == AudioAAudio::name() || dev_name == "")
+	{
+		dev = new AudioAAudio(success_ful, this);
+		if (success_ful)
+		{
+			m_audioDevName = AudioAAudio::name();
+			return dev;
+		}
+		delete dev;
+	}
+#endif
 
 #ifdef LMMS_HAVE_SDL
 	if( dev_name == AudioSdl::name() || dev_name == "" )

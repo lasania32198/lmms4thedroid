@@ -44,6 +44,7 @@ class QSlider;
 namespace lmms::gui
 {
 
+namespace mobile { class AndroidSettingsWidget; }
 
 class TabBar;
 
@@ -58,7 +59,8 @@ public:
 		PerformanceSettings,
 		AudioSettings,
 		MidiSettings,
-		PathsSettings
+		PathsSettings,
+		AndroidSettings
 	};
 
 	SetupDialog(ConfigTab tab_to_open = ConfigTab::GeneralSettings);
@@ -222,6 +224,8 @@ private:
 	QLineEdit * m_backgroundPicFileLineEdit;
 
 	QLabel * restartWarningLbl;
+
+	mobile::AndroidSettingsWidget* m_androidSettings = nullptr;
 };
 
 

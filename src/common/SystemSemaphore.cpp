@@ -35,7 +35,10 @@
 #	include <unistd.h>
 #endif
 
-#if (_POSIX_SEMAPHORES > 0 && !defined(__MINGW32__)) || defined(LMMS_BUILD_APPLE)
+#if defined(LMMS_BUILD_ANDROID)
+#	include <cerrno>
+#	include <semaphore.h>
+#elif (_POSIX_SEMAPHORES > 0 && !defined(__MINGW32__)) || defined(LMMS_BUILD_APPLE)
 #	include <fcntl.h>
 #	include <semaphore.h>
 #elif defined(LMMS_BUILD_WIN32)
@@ -48,7 +51,44 @@ namespace lmms {
 
 namespace detail {
 
-#if (_POSIX_SEMAPHORES > 0 && !defined(__MINGW32__)) || defined(LMMS_BUILD_APPLE)
+#if defined(LMMS_BUILD_ANDROID)
+
+// bionic has no named semaphores (sem_open). Only the process-local variant is available,
+// which is all that is needed without out-of-process plugin hosts.
+class SystemSemaphoreImpl
+{
+public:
+	SystemSemaphoreImpl(const std::string&, unsigned int value)
+	{
+		if (sem_init(&m_sem, 0, value) != 0)
+		{
+			throw std::system_error{errno, std::generic_category(), "SystemSemaphoreImpl: sem_init() failed"};
+		}
+	}
+
+	explicit SystemSemaphoreImpl(const std::string&)
+	{
+		throw std::system_error{ENOSYS, std::generic_category(), "SystemSemaphoreImpl: named semaphores are not supported on Android"};
+	}
+
+	~SystemSemaphoreImpl() { sem_destroy(&m_sem); }
+
+	auto acquire() noexcept -> bool
+	{
+		while (sem_wait(&m_sem) != 0)
+		{
+			if (errno != EINTR) { return false; }
+		}
+		return true;
+	}
+
+	auto release() noexcept -> bool { return sem_post(&m_sem) == 0; }
+
+private:
+	sem_t m_sem;
+};
+
+#elif (_POSIX_SEMAPHORES > 0 && !defined(__MINGW32__)) || defined(LMMS_BUILD_APPLE)
 
 namespace {
 

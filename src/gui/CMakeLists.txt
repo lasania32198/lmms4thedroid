@@ -1,5 +1,16 @@
+if(LMMS_BUILD_ANDROID)
+	set(LMMS_GUI_ANDROID_SRCS
+		gui/android/AndroidSettings.cpp
+		gui/android/InputManager.cpp
+		gui/android/VirtualMouseOverlay.cpp
+	)
+else()
+	set(LMMS_GUI_ANDROID_SRCS "")
+endif()
+
 SET(LMMS_SRCS
 	${LMMS_SRCS}
+	${LMMS_GUI_ANDROID_SRCS}
 	gui/ActionGroup.cpp
 	gui/AudioAlsaSetupWidget.cpp
 	gui/AudioDeviceSetupWidget.cpp

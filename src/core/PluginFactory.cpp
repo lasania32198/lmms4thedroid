@@ -157,6 +157,25 @@ void PluginFactory::discoverPlugins()
 	// Apply any plugin filters from environment LMMS_EXCLUDE_PLUGINS
 	filterPlugins(files);
 
+#ifdef LMMS_BUILD_ANDROID
+	// Plugins live in the same folder as all other native libraries of the app
+	// (Qt, the C++ runtime, ...), so skip everything that is known not to be a plugin.
+	for (auto it = files.begin(); it != files.end();)
+	{
+		const QString fileName = it->fileName();
+		if (fileName.startsWith("libQt") || fileName.startsWith("libc++")
+			|| fileName.startsWith("libplugins_") || fileName.startsWith("liblmms_")
+			|| fileName.startsWith("liblmmscore"))
+		{
+			it = files.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+#endif
+
 	// Cheap dependency handling: zynaddsubfx needs ZynAddSubFxCore. By loading
 	// all libraries twice we ensure that libZynAddSubFxCore is found.
 	for (const QFileInfo& file : files)
