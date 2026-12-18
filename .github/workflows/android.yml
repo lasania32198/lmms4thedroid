@@ -81,7 +81,7 @@ jobs:
       - name: Native dependencies (vcpkg)
         run: |
           "$VCPKG_INSTALLATION_ROOT/vcpkg" install \
-            --triplet arm64-android \
+            --classic --triplet arm64-android \
             libsamplerate "libsndfile[external-libs,mpeg]" fftw3
           echo "VCPKG_PREFIX=$VCPKG_INSTALLATION_ROOT/installed/arm64-android" >> "$GITHUB_ENV"
         env:
