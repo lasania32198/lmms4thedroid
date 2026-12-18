@@ -34,7 +34,7 @@ public class LmmsActivity extends QtActivity {
     private static final double DESIGN_SHORT_DP = 720.0;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         try {
             prepareEnvironment();
         } catch (Throwable t) {
