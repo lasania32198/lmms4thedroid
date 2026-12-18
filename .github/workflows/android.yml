@@ -46,6 +46,12 @@ jobs:
             "platforms;android-33" "build-tools;33.0.0" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
+      # install-qt-action would otherwise pick the newest Python, for which py7zr's
+      # dependencies have no wheels yet
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Qt (host tools)
         uses: jurplel/install-qt-action@v4
         with:
@@ -56,7 +62,8 @@ jobs:
           dir: ${{ runner.temp }}/qt
           set-env: false
           cache: true
-          aqtversion: '==3.3.0'
+          aqtversion: '==3.3.*'
+          setup-python: 'false'
 
       - name: Qt (Android arm64)
         uses: jurplel/install-qt-action@v4
@@ -68,7 +75,8 @@ jobs:
           dir: ${{ runner.temp }}/qt
           set-env: false
           cache: true
-          aqtversion: '==3.3.0'
+          aqtversion: '==3.3.*'
+          setup-python: 'false'
 
       - name: Native dependencies (vcpkg)
         run: |
