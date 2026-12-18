@@ -220,6 +220,12 @@ ELSE()
 ENDIF()
 
 if(LMMS_BUILD_ANDROID)
+	# The app is a thin executable linked against the shared "lmmscore" library
+	# and needs internal symbols (MainWindow, RenderManager, ...) that upstream
+	# keeps hidden because on desktop the executable owns those sources.
+	set(CMAKE_C_VISIBILITY_PRESET default)
+	set(CMAKE_CXX_VISIBILITY_PRESET default)
+	set(CMAKE_VISIBILITY_INLINES_HIDDEN OFF)
 	# Android uses Qt 6 widgets, AAudio for sound and a reduced set of plugins.
 	# Everything that needs desktop-only infrastructure is switched off.
 	set(WANT_QT6 ON)
