@@ -108,12 +108,25 @@ jobs:
             -DLMMS_ANDROID_VERSION_CODE=${{ github.run_number }}
 
       - name: Build
-        run: cmake --build build --target apk
-
-      - name: Collect APK
         run: |
+          # androiddeployqt/Gradle compile against the newest platform in the SDK;
+          # the runner image ships a broken android-36-ext19, so keep only 33.
+          find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 ! -name android-33 -exec sudo rm -rf {} +
+          cmake --build build --target apk
+
+      - name: Sign APK (debug key, installable)
+        run: |
+          BT="$ANDROID_HOME/build-tools/33.0.0"
+          UNSIGNED=$(find build -name '*unsigned*.apk' | head -n1)
+          echo "Unsigned APK: $UNSIGNED"
+          keytool -genkeypair -keystore lmms-debug.keystore -storepass android -keypass android \
+            -alias lmms -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LMMS Android debug"
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
           mkdir -p out
-          find build -name '*.apk' -print -exec cp {} out/ \;
+          "$BT/apksigner" sign --ks lmms-debug.keystore --ks-pass pass:android \
+            --key-pass pass:android --out out/lmms-android-arm64-debug.apk aligned.apk
+          "$BT/apksigner" verify --verbose out/lmms-android-arm64-debug.apk | head -5
+          ls -l out
 
       - uses: actions/upload-artifact@v4
         with:
