@@ -47,7 +47,7 @@ private storage on first start (this takes a few seconds once).
 
 CI does everything: `.github/workflows/android.yml` produces a debug APK as an artifact.
 
-Locally you need Qt 6.5.3 for Android (arm64-v8a) **and** the matching desktop Qt, NDK 25.1.8937393,
+Locally you need Qt 6.5.3 for Android (arm64-v8a) **and** the matching desktop Qt, NDK 26.1.10909125 (needed for the C++20 <ranges>/<memory_resource> headers),
 JDK 17 and vcpkg packages `libsamplerate libsndfile[external-libs,mpeg] fftw3` for `arm64-android`.
 See the *Configure* step of the workflow for the exact cmake command, then:
 
