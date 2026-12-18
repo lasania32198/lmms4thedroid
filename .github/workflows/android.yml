@@ -89,8 +89,8 @@ jobs:
 
       - name: Configure
         run: |
-          QT_HOST="${{ runner.temp }}/qt/${QT_VERSION}/gcc_64"
-          QT_ANDROID="${{ runner.temp }}/qt/${QT_VERSION}/android_arm64_v8a"
+          QT_HOST="${{ runner.temp }}/qt/Qt/${QT_VERSION}/gcc_64"
+          QT_ANDROID="${{ runner.temp }}/qt/Qt/${QT_VERSION}/android_arm64_v8a"
           cmake -S . -B build -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$QT_ANDROID/lib/cmake/Qt6/qt.toolchain.cmake" \
             -DQT_HOST_PATH="$QT_HOST" \
