@@ -46,12 +46,26 @@ foreach(_dir samples presets projects themes wavetables backgrounds)
 endforeach()
 
 # ---- Native libraries that must travel inside the APK ---------------------
+# Qt's deployment-settings generator cannot evaluate generator expressions in
+# QT_ANDROID_EXTRA_LIBS, so every bundled library is built into one fixed
+# directory and listed by its literal path (lib<target>.so on Android).
 get_property(_lmms_plugins GLOBAL PROPERTY PLUGINS_BUILT)
-set(_extra_libs "$<TARGET_FILE:lmmscore>")
+set(LMMS_ANDROID_LIBS "${CMAKE_BINARY_DIR}/android-libs")
+set(_bundle_targets lmmscore)
 foreach(_plugin ${_lmms_plugins})
-	list(APPEND _extra_libs "$<TARGET_FILE:${_plugin}>")
+	if(TARGET ${_plugin})
+		list(APPEND _bundle_targets ${_plugin})
+	endif()
 endforeach()
-message(STATUS "Android: bundling plugins: ${_lmms_plugins}")
+set(_extra_libs "")
+foreach(_t ${_bundle_targets})
+	set_target_properties(${_t} PROPERTIES
+		LIBRARY_OUTPUT_DIRECTORY "${LMMS_ANDROID_LIBS}"
+		RUNTIME_OUTPUT_DIRECTORY "${LMMS_ANDROID_LIBS}")
+	list(APPEND _extra_libs "${LMMS_ANDROID_LIBS}/lib${_t}.so")
+endforeach()
+add_dependencies(lmms ${_bundle_targets})
+message(STATUS "Android: bundling: ${_bundle_targets}")
 
 if(NOT DEFINED LMMS_ANDROID_VERSION_CODE)
 	set(LMMS_ANDROID_VERSION_CODE 1)
