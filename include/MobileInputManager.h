@@ -126,6 +126,7 @@ private:
 	int m_primaryId = -1;
 	QTimer m_pressTimer;
 	QTimer m_longPressTimer;
+	QTimer m_refreshTimer; //!< periodic full repaint, heals stale blocks
 	QElapsedTimer m_clock;
 
 	// mouse state

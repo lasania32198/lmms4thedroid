@@ -24,6 +24,7 @@
  */
 
 #include "lmmsconfig.h"
+#include <string>
 #include "lmmsversion.h"
 #include "versioninfo.h"
 
@@ -247,8 +248,74 @@ int noInputFileError()
 }
 
 
+#ifdef LMMS_BUILD_ANDROID
+#include <android/log.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <cstdio>
+
+namespace {
+// Qt's own Android logging did not show anything for this app, so forward all Qt
+// messages, and everything LMMS prints to stdout/stderr, to logcat under "LMMS".
+void androidMessageHandler(QtMsgType type, const QMessageLogContext&, const QString& msg)
+{
+	int prio = ANDROID_LOG_DEBUG;
+	switch (type)
+	{
+	case QtDebugMsg: prio = ANDROID_LOG_DEBUG; break;
+	case QtInfoMsg: prio = ANDROID_LOG_INFO; break;
+	case QtWarningMsg: prio = ANDROID_LOG_WARN; break;
+	case QtCriticalMsg: prio = ANDROID_LOG_ERROR; break;
+	case QtFatalMsg: prio = ANDROID_LOG_FATAL; break;
+	}
+	__android_log_print(prio, "LMMS", "%s", msg.toUtf8().constData());
+}
+
+int s_logPipe[2] = {-1, -1};
+
+void* stdioForwarder(void*)
+{
+	char buf[1024];
+	std::string line;
+	ssize_t n;
+	while ((n = read(s_logPipe[0], buf, sizeof(buf))) > 0)
+	{
+		for (ssize_t i = 0; i < n; ++i)
+		{
+			if (buf[i] == '\n')
+			{
+				__android_log_write(ANDROID_LOG_INFO, "LMMS", line.c_str());
+				line.clear();
+			}
+			else { line += buf[i]; }
+		}
+	}
+	return nullptr;
+}
+
+void installAndroidLogging()
+{
+	qInstallMessageHandler(androidMessageHandler);
+	setvbuf(stdout, nullptr, _IOLBF, 0);
+	setvbuf(stderr, nullptr, _IONBF, 0);
+	if (pipe(s_logPipe) == 0)
+	{
+		dup2(s_logPipe[1], 1);
+		dup2(s_logPipe[1], 2);
+		pthread_t thread;
+		pthread_create(&thread, nullptr, stdioForwarder, nullptr);
+		pthread_detach(thread);
+	}
+}
+} // namespace
+#endif
+
 int main( int argc, char * * argv )
 {
+#ifdef LMMS_BUILD_ANDROID
+	installAndroidLogging();
+#endif
+
 	using namespace lmms;
 
 	bool coreOnly = false;

@@ -76,6 +76,18 @@ InputManager::InputManager(QObject* parent)
 			screen->size().width(), screen->size().height(), screen->devicePixelRatio(),
 			screen->logicalDotsPerInch(), qgetenv("QT_SCALE_FACTOR").constData());
 	}
+	// Safety net for flush paths that bypass the UpdateRequest hook: a few full
+	// repaints per second make any stale block disappear on its own.
+	m_refreshTimer.setInterval(250);
+	connect(&m_refreshTimer, &QTimer::timeout, this, [this] {
+		if (!m_fullRepaint) { return; }
+		for (QWidget* w : QApplication::topLevelWidgets())
+		{
+			if (w->isVisible()) { w->update(); }
+		}
+	});
+	m_refreshTimer.start();
+
 	reloadSettings();
 	qApp->installEventFilter(this);
 	setMode(Settings::inputMode());
