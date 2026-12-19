@@ -70,6 +70,12 @@ InputManager::InputManager(QObject* parent)
 		m_state = State::Consumed;
 	});
 
+	if (const auto screen = QGuiApplication::primaryScreen())
+	{
+		qInfo("LMMS: screen %dx%d logical, devicePixelRatio %.3f, logical DPI %.1f, QT_SCALE_FACTOR=%s",
+			screen->size().width(), screen->size().height(), screen->devicePixelRatio(),
+			screen->logicalDotsPerInch(), qgetenv("QT_SCALE_FACTOR").constData());
+	}
 	reloadSettings();
 	qApp->installEventFilter(this);
 	setMode(Settings::inputMode());
@@ -85,6 +91,7 @@ void InputManager::reloadSettings()
 	m_longPressEnabled = Settings::longPressRightClick();
 	m_ignoreTouchInKbm = Settings::ignoreTouchInKeyboardMouse();
 	m_showBar = Settings::showVirtualButtons();
+	m_fullRepaint = Settings::fullRepaint();
 	m_pointerSpeed = Settings::pointerSpeed();
 	m_overlay->setBarVisible(m_showBar);
 }
@@ -115,6 +122,20 @@ bool InputManager::eventFilter(QObject* watched, QEvent* event)
 {
 	switch (event->type())
 	{
+	case QEvent::UpdateRequest:
+	{
+		// Qt's Android raster backend only writes the dirty rectangle into a
+		// buffer the GPU driver may not have preserved, so partial updates leave
+		// stale pieces of older frames on screen. Marking the whole window dirty
+		// just before Qt processes this request makes every flush complete.
+		// (update() does not post another request: one is already pending.)
+		if (m_fullRepaint)
+		{
+			const auto widget = qobject_cast<QWidget*>(watched);
+			if (widget && widget->isWindow() && widget->isVisible()) { widget->update(); }
+		}
+		return false;
+	}
 	case QEvent::TouchBegin:
 	case QEvent::TouchUpdate:
 	case QEvent::TouchEnd:

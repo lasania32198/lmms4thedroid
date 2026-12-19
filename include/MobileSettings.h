@@ -52,6 +52,11 @@ namespace Settings
 	bool showVirtualButtons();
 	void setShowVirtualButtons(bool show);
 
+	//! Repaint whole windows on every update. Works around drivers that do not
+	//! preserve the previous frame, which otherwise leaves trails and garbage.
+	bool fullRepaint();
+	void setFullRepaint(bool enabled);
+
 	//! 0 means "fit this screen automatically", otherwise a percentage (25 - 400).
 	//! Read by LmmsActivity at start-up, so changes need a restart.
 	int uiScalePercent();
@@ -77,6 +82,7 @@ private:
 	QCheckBox* m_ignoreTouch;
 	QCheckBox* m_longPress;
 	QCheckBox* m_showButtons;
+	QCheckBox* m_fullRepaint;
 	QSlider* m_speedSlider;
 	QLabel* m_speedLabel;
 	QComboBox* m_scaleModeBox;

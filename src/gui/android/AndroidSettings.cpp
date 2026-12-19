@@ -65,6 +65,8 @@ void setPointerSpeed(double speed) { put("pointerspeed", QString::number(std::cl
 
 bool showVirtualButtons() { return get("showvirtualbuttons", "1").toInt() != 0; }
 void setShowVirtualButtons(bool show) { put("showvirtualbuttons", QString::number(show ? 1 : 0)); }
+bool fullRepaint() { return get("fullrepaint", "1").toInt() != 0; }
+void setFullRepaint(bool enabled) { put("fullrepaint", QString::number(enabled ? 1 : 0)); }
 
 int uiScalePercent() { return get("uiscale", "0").toInt(); }
 
@@ -135,6 +137,10 @@ AndroidSettingsWidget::AndroidSettingsWidget(QWidget* parent)
 	auto displayBox = new QGroupBox(tr("Display"), this);
 	auto displayLayout = new QVBoxLayout(displayBox);
 
+	m_fullRepaint = new QCheckBox(tr("Redraw whole windows every frame (fixes trails and garbled graphics; uses more CPU)"), displayBox);
+	m_fullRepaint->setChecked(Settings::fullRepaint());
+	displayLayout->addWidget(m_fullRepaint);
+
 	displayLayout->addWidget(new QLabel(tr("Interface size"), displayBox));
 	m_scaleModeBox = new QComboBox(displayBox);
 	m_scaleModeBox->addItem(tr("Automatic (fit this screen)"));
@@ -199,6 +205,7 @@ bool AndroidSettingsWidget::apply()
 	Settings::setLongPressRightClick(m_longPress->isChecked());
 	Settings::setPointerSpeed(m_speedSlider->value() / 10.0);
 	Settings::setShowVirtualButtons(m_showButtons->isChecked());
+	Settings::setFullRepaint(m_fullRepaint->isChecked());
 	Settings::setIgnoreTouchInKeyboardMouse(m_ignoreTouch->isChecked());
 
 	const int newScale = m_scaleModeBox->currentIndex() == 1 ? m_scaleSlider->value() : 0;

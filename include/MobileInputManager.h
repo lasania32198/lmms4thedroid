@@ -113,6 +113,7 @@ private:
 	bool m_longPressEnabled = true;
 	bool m_ignoreTouchInKbm = false;
 	bool m_showBar = true;
+	bool m_fullRepaint = true;
 	double m_pointerSpeed = 1.2;
 
 	// touch tracking
