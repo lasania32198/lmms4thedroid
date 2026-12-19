@@ -22,6 +22,7 @@
  *
  */
 
+#include "lmmsconfig.h"
 #include "MainWindow.h"
 
 #include <QApplication>
@@ -478,9 +479,13 @@ void MainWindow::finalize()
 	if( !ConfigManager::inst()->value( "app", "configured" ).toInt() )
 	{
 		ConfigManager::inst()->setValue( "app", "configured", "1" );
+#ifndef LMMS_BUILD_ANDROID
 		// no, so show it that user can setup everything
 		SetupDialog sd;
 		sd.exec();
+#endif
+		// Android: go straight to the main window with defaults; the same
+		// dialog is available from Edit > Settings.
 	}
 	// look whether the audio engine failed to start the audio device selected by the
 	// user and is using AudioDummy as a fallback
@@ -491,9 +496,11 @@ void MainWindow::finalize()
 		QMessageBox::critical(nullptr, "Audio device setup failed",
 			tr("Failed to setup audio device for playback. Try adjusting your audio device settings (e.g. the sample rate), then restart LMMS."));
 
+#ifndef LMMS_BUILD_ANDROID
 		// if so, offer the audio settings section of the setup dialog
 		SetupDialog sd( SetupDialog::ConfigTab::AudioSettings );
 		sd.exec();
+#endif
 	}
 
 	// Add editor subwindows

@@ -770,11 +770,13 @@ int main( int argc, char * * argv )
 	{
 		using namespace lmms::gui;
 
-		new GuiApplication();
-
 #ifdef LMMS_BUILD_ANDROID
+		// Must exist before GuiApplication: its constructor can run modal
+		// dialogs (message boxes, first-run setup) that need touch input.
 		new gui::mobile::InputManager(app);
 #endif
+
+		new GuiApplication();
 
 		// re-intialize RNG - shared libraries might have srand() or
 		// srandom() calls in their init procedure
