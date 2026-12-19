@@ -45,8 +45,17 @@ ToolPlugin * ToolPlugin::instantiate( const QString & _plugin_name, Model * _par
 	if( p->type() == Plugin::Type::Tool )
 	{
 		// everything ok, so return pointer
-		return dynamic_cast<ToolPlugin *>( p );
+		auto tool = dynamic_cast<ToolPlugin *>( p );
+		if (!tool)
+		{
+			qWarning("LMMS: plugin \"%s\" reports type Tool but is not a ToolPlugin (RTTI mismatch)",
+				qPrintable(_plugin_name));
+			delete p;
+		}
+		return tool;
 	}
+	qWarning("LMMS: tool plugin \"%s\" failed to load (got a placeholder instead)",
+		qPrintable(_plugin_name));
 
 	// not quite... so delete plugin
 	delete p;

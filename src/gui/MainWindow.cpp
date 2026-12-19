@@ -355,9 +355,16 @@ void MainWindow::finalize()
 	m_toolsMenu = new QMenu( this );
 	for( const Plugin::Descriptor* desc : getPluginFactory()->descriptors(Plugin::Type::Tool) )
 	{
+		// A tool that fails to load must not take the whole application down
+		// (this happens on Android if a plugin library cannot be resolved).
+		ToolPlugin* tool = ToolPlugin::instantiate( desc->name, /*this*/nullptr );
+		if (!tool)
+		{
+			qWarning("LMMS: skipping tool plugin \"%s\": it could not be instantiated", desc->name);
+			continue;
+		}
 		m_toolsMenu->addAction( desc->logo->pixmap(), desc->displayName );
-		m_tools.push_back( ToolPlugin::instantiate( desc->name, /*this*/nullptr )
-						   ->createView(this) );
+		m_tools.push_back( tool->createView(this) );
 	}
 	if( !m_toolsMenu->isEmpty() )
 	{
