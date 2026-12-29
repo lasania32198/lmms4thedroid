@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "lmms-engine"
+version = "0.1.0"
+dependencies = [
+ "lmms-project",
+]
+
+[[package]]
 name = "lmms-project"
 version = "0.1.0"
