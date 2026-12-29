@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/lmms-project", "crates/lmms-engine"]
+exclude = ["crates/lmms-app", "vendor"]
 
 [workspace.package]
 edition = "2021"

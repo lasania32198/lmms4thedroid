@@ -23,3 +23,11 @@ audiofileprocessor 451, zynaddsubfx 268, kicker 115, tripleoscillator 97, bitinv
 4. Unknown plugins load as silent placeholders and are kept in the saved file, so nothing is lost.
 
 Run `cargo test` in this folder to verify project loading.
+
+## Android app (`crates/lmms-app`)
+
+gpui window + Oboe audio, built by `.github/workflows/rust-android.yml` (artifact `lmms-rs-debug-apk`).
+It depends on `gpui-mobile` (pinned commit, cloned into `vendor/` by CI). The UI asks for OpenGL ES
+(`WGPU_BACKEND=gl`); gpui-mobile stores a backend preference but the wgpu instance is created inside gpui,
+so whether GL is really forced is unverified. Check `adb logcat -s LMMS`.
+Install: uninstall the old app first (`adb uninstall org.lmms.rs`), then `adb install app-debug.apk`.

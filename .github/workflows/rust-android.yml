@@ -1,0 +1,80 @@
+name: rust-android
+
+on:
+  push:
+    branches: [android-port-wip]
+    paths: ['lmms-rs/**', '.github/workflows/rust-android.yml']
+  workflow_dispatch:
+
+env:
+  GPUI_MOBILE_REV: a6d4262a4d2b5cb75faf609b9e325e4df08f78c4
+
+jobs:
+  test:
+    name: Rust tests (project loader + engine)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path lmms-rs/Cargo.toml
+
+  apk:
+    name: Android APK (gpui + OpenGL ES)
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch gpui-mobile (pinned)
+        run: |
+          git clone https://github.com/itsbalamurali/gpui-mobile lmms-rs/vendor/gpui-mobile
+          git -C lmms-rs/vendor/gpui-mobile checkout "$GPUI_MOBILE_REV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Point at the preinstalled NDK
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_ROOT" >> "$GITHUB_ENV"
+          echo "RUST_FONTCONFIG_DLOPEN=on" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            lmms-rs/crates/lmms-app/target
+          key: rust-android-${{ hashFiles('lmms-rs/crates/lmms-app/Cargo.toml') }}-${{ env.GPUI_MOBILE_REV }}
+          restore-keys: rust-android-
+
+      - run: cargo install cargo-ndk --locked
+
+      - name: Build native library
+        working-directory: lmms-rs/crates/lmms-app
+        run: |
+          cargo ndk -t arm64-v8a -P 26 \
+            -o ../../android/gradle/app/src/main/jniLibs \
+            build --release
+
+      - name: Assemble APK
+        working-directory: lmms-rs/android/gradle
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lmms-rs-debug-apk
+          path: lmms-rs/android/gradle/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

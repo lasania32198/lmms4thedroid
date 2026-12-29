@@ -1,1 +1,7 @@
 target/
+vendor/
+android/gradle/app/src/main/jniLibs/
+android/gradle/.gradle/
+android/gradle/app/build/
+crates/lmms-app/target/
+crates/lmms-app/Cargo.lock
