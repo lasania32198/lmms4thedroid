@@ -161,7 +161,8 @@ fn parse_track(t: &Element) -> Track {
         effects,
         patterns,
         sub_tracks: t
-            .child("trackcontainer")
+            .child("bbtrack")
+            .and_then(|b| b.child("trackcontainer"))
             .map(|tc| tc.children_named("track").map(parse_track).collect())
             .unwrap_or_default(),
         element: t.clone(),
