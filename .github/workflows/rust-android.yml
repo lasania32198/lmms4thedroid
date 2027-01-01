@@ -73,6 +73,12 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Verify Java classes are in the APK
+        run: |
+          cd lmms-rs/android/gradle/app/build/outputs/apk/debug
+          unzip -o -q app-debug.apk 'classes*.dex' -d dex
+          for d in dex/classes*.dex; do strings "$d"; done | grep -q 'Ldev/gpui/mobile/GpuiActivity;' || { echo 'GpuiActivity missing from dex'; exit 1; }
+
       - uses: actions/upload-artifact@v4
         with:
           name: lmms-rs-debug-apk

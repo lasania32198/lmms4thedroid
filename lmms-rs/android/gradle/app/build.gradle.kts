@@ -75,7 +75,7 @@ android {
             jniLibs.srcDirs("src/main/jniLibs")
 
             // The module directory is <repo>/example/android/gradle/app.
-            val crateSrc = file("../../../../vendor/gpui-mobile/src")
+            val crateSrc = file("../../../vendor/gpui-mobile/src")
             java.srcDir(File(crateSrc, "android/java"))
             File(crateSrc, "packages")
                 .listFiles { dir -> File(dir, "java").isDirectory }
